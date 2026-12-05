@@ -1,0 +1,5 @@
+# PDF Lover — ads.txt
+# Replace the lines below with your own AdSense / Adsterra entries once approved.
+# AdSense example (replace PUB-ID with your publisher ID):
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Adsterra does not use ads.txt entries; paste its script in the marked ad slots in index.html.

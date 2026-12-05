@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bhupendrabisht277-blip.github.io/pdflover/sitemap.xml
