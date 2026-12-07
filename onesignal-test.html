@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><title>OneSignal Test</title>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OneSignal) {
+await OneSignal.init({appId: "3e34b084-273e-44be-be0a-5d31d3dd3747"});
+await OneSignal.Slidedown.promptPush();
+});
+</script>
+</head><body><h1>OneSignal Test</h1><p>If the prompt works, a subscribe box should appear.</p></body></html>
