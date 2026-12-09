@@ -439,6 +439,66 @@ function sharpenCanvas(canvas, amount){
   ctx.drawImage(blur, 0, 0);
   ctx.restore();
 }
+/* --- Real AI upscaling: UpscalerJS 1.0.0 + TensorFlow.js 4.22.0 + ESRGAN-slim 4x ---
+   All files vendored locally under assets/vendor/upscaler/ (no CDN, no API key, no backend).
+   The model runs a real ESRGAN neural network in the browser. It is NEVER faked: if the
+   library or the model fails to load, or the AI run throws, this throws a clear error and
+   the caller must show it — never silently return a canvas-smoothed image as "AI". */
+const AI_MODEL_PATH = '/assets/vendor/upscaler/models/x4/model.json';
+let _aiUpscaler = null;
+async function getAIUpscaler(){
+  if(_aiUpscaler) return _aiUpscaler;
+  try{
+    await loadScript('/assets/vendor/upscaler/tf.min.js');
+    await loadScript('/assets/vendor/upscaler/default-model.min.js');
+    await loadScript('/assets/vendor/upscaler/upscaler.min.js');
+    await loadScript('/assets/vendor/upscaler/esrgan-slim-x4.min.js');
+    const tf = window.tf, Upscaler = window.Upscaler, def = window.ESRGANSlim4x;
+    if(!tf || !Upscaler || !def) throw new Error('AI library load nahi hui (tf/Upscaler/model missing).');
+    await tf.ready();
+    // Same RDN definition as the package ships, only the model path points at our local copy.
+    const modelDef = Object.assign({}, def, {
+      path: AI_MODEL_PATH,
+      _internals: Object.assign({}, def._internals, {path: AI_MODEL_PATH})
+    });
+    _aiUpscaler = new Upscaler({model: modelDef});
+    return _aiUpscaler;
+  }catch(e){
+    _aiUpscaler = null;
+    throw new Error('AI model load nahi hua — Smooth/Balanced try karo.');
+  }
+}
+/* Run the ESRGAN model (native 4x, tiled: patchSize 128 + padding 4 so memory stays bounded)
+   on an image element; returns a canvas at 4x size. onProgress receives 0..1. */
+async function upscaleImageAI(img, onProgress){
+  let upscaler;
+  try{ upscaler = await getAIUpscaler(); }
+  catch(e){ throw e; }
+  let tensor;
+  try{
+    tensor = await upscaler.upscale(img, {
+      output: 'tensor',
+      patchSize: 128,
+      padding: 4,
+      progress: (amount)=>{
+        if(!onProgress || typeof amount !== 'number') return;
+        const r = amount > 1 ? amount / 100 : amount; // tolerate 0..1 or 0..100
+        onProgress(Math.max(0, Math.min(1, r)));
+      }
+    });
+  }catch(e){
+    console.error('AI upscale failed:', e);
+    throw new Error('AI upscale fail ho gaya — Smooth/Balanced try karo.');
+  }
+  try{
+    const cv = document.createElement('canvas');
+    cv.width = tensor.shape[1]; cv.height = tensor.shape[0];
+    await window.tf.browser.toPixels(tensor, cv);
+    return cv;
+  }finally{
+    try{ tensor.dispose(); }catch(e){}
+  }
+}
 /* Re-render every PDF page at a higher DPI and rebuild the PDF from page images.
    Pages become images, so text is no longer selectable and the file gets bigger. */
 async function upscalePdf(bytes, dpi, quality, onProgress){
@@ -528,4 +588,4 @@ async function vectorizeImage(imgd, opts){
   }
   return svg;
 }
-window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit, sharpenCanvas, upscalePdf, upscaleAudio, upscaleGif, vectorizeImage };
+window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit, sharpenCanvas, upscaleImageAI, upscalePdf, upscaleAudio, upscaleGif, vectorizeImage };
