@@ -439,40 +439,72 @@ function sharpenCanvas(canvas, amount){
   ctx.drawImage(blur, 0, 0);
   ctx.restore();
 }
-/* --- Real AI upscaling: UpscalerJS 1.0.0 + TensorFlow.js 4.22.0 + ESRGAN-slim 4x ---
+/* --- Real AI upscaling: UpscalerJS 1.0.0 + TensorFlow.js 4.22.0 + ESRGAN-slim 2x/3x/4x ---
    All files vendored locally under assets/vendor/upscaler/ (no CDN, no API key, no backend).
    The model runs a real ESRGAN neural network in the browser. It is NEVER faked: if the
    library or the model fails to load, or the AI run throws, this throws a clear error and
-   the caller must show it — never silently return a canvas-smoothed image as "AI". */
-const AI_MODEL_PATH = '/assets/vendor/upscaler/models/x4/model.json';
-let _aiUpscaler = null;
-async function getAIUpscaler(){
-  if(_aiUpscaler) return _aiUpscaler;
-  try{
-    await loadScript('/assets/vendor/upscaler/tf.min.js');
-    await loadScript('/assets/vendor/upscaler/default-model.min.js');
-    await loadScript('/assets/vendor/upscaler/upscaler.min.js');
-    await loadScript('/assets/vendor/upscaler/esrgan-slim-x4.min.js');
-    const tf = window.tf, Upscaler = window.Upscaler, def = window.ESRGANSlim4x;
-    if(!tf || !Upscaler || !def) throw new Error('AI library load nahi hui (tf/Upscaler/model missing).');
-    await tf.ready();
-    // Same RDN definition as the package ships, only the model path points at our local copy.
-    const modelDef = Object.assign({}, def, {
-      path: AI_MODEL_PATH,
-      _internals: Object.assign({}, def._internals, {path: AI_MODEL_PATH})
-    });
-    _aiUpscaler = new Upscaler({model: modelDef});
-    return _aiUpscaler;
-  }catch(e){
-    _aiUpscaler = null;
-    throw new Error('AI model load nahi hua — Smooth/Balanced try karo.');
+   the caller must show it — never silently return a canvas-smoothed image as "AI".
+   SPEED: one Upscaler is cached per native scale (2/3/4). upscaleImageAI picks the
+   smallest native model that covers the needed scale (needed = target / input longest
+   side) — a 2x request runs the x2 model (1/4 the pixels of x4), not x4-then-downscale.
+   patchSize stays 128 on every scale (safe on phones — a bigger patch risks OOM). */
+const AI_MODEL_PATHS = {2:'/assets/vendor/upscaler/models/x2/model.json',3:'/assets/vendor/upscaler/models/x3/model.json',4:'/assets/vendor/upscaler/models/x4/model.json'};
+const AI_MODEL_GLOBALS = {2:'ESRGANSlim2x',3:'ESRGANSlim3x',4:'ESRGANSlim4x'};
+const AI_MODEL_SCRIPTS = {2:'esrgan-slim-x2.min.js',3:'esrgan-slim-x3.min.js',4:'esrgan-slim-x4.min.js'};
+let _aiLibPromise = null;
+const _aiUpscalerPromises = {};
+function loadAILibs(){
+  if(!_aiLibPromise){
+    _aiLibPromise = (async()=>{
+      await loadScript('/assets/vendor/upscaler/tf.min.js');
+      await loadScript('/assets/vendor/upscaler/default-model.min.js');
+      await loadScript('/assets/vendor/upscaler/upscaler.min.js');
+    })().catch(e=>{ _aiLibPromise = null; throw e; });
   }
+  return _aiLibPromise;
 }
-/* Run the ESRGAN model (native 4x, tiled: patchSize 128 + padding 4 so memory stays bounded)
-   on an image element; returns a canvas at 4x size. onProgress receives 0..1. */
-async function upscaleImageAI(img, onProgress){
+async function _createAIUpscaler(scale){
+  await loadAILibs();
+  await loadScript('/assets/vendor/upscaler/' + AI_MODEL_SCRIPTS[scale]);
+  const tf = window.tf, Upscaler = window.Upscaler, def = window[AI_MODEL_GLOBALS[scale]];
+  if(!tf || !Upscaler || !def) throw new Error('AI library load nahi hui (tf/Upscaler/model missing).');
+  await tf.ready();
+  // Same RDN definition as the package ships, only the model path points at our local copy.
+  const modelDef = Object.assign({}, def, {
+    path: AI_MODEL_PATHS[scale],
+    _internals: Object.assign({}, def._internals, {path: AI_MODEL_PATHS[scale]})
+  });
+  return new Upscaler({model: modelDef});
+}
+function getAIUpscaler(scale){
+  scale = (scale===2||scale===3||scale===4) ? scale : 4;
+  if(!_aiUpscalerPromises[scale]){
+    _aiUpscalerPromises[scale] = _createAIUpscaler(scale).catch(e=>{
+      delete _aiUpscalerPromises[scale];
+      throw new Error('AI model load nahi hua — Smooth/Balanced try karo.');
+    });
+  }
+  return _aiUpscalerPromises[scale];
+}
+/* Fire-and-forget background load of the x2 model (the common case). Never throws:
+   a failed preload only means the first Convert loads the model then, as before. */
+function preloadAIUpscaler(){
+  getAIUpscaler(2).catch(()=>{});
+}
+/* Smallest native model covering the needed scale (target / input longest side). */
+function aiScaleFor(needed){
+  if(!needed || !(needed > 0)) return 4;
+  if(needed <= 2) return 2;
+  if(needed <= 3) return 3;
+  return 4;
+}
+/* Run the ESRGAN model at its native scale (2x/3x/4x, tiled: patchSize 128 + padding 4
+   so memory stays bounded) on an image element; returns a canvas at native scale.
+   Pass `needed` = targetLongestSide / inputLongestSide so the right model is picked;
+   without it, x4 is used (old behaviour). onProgress receives 0..1. */
+async function upscaleImageAI(img, onProgress, needed){
   let upscaler;
-  try{ upscaler = await getAIUpscaler(); }
+  try{ upscaler = await getAIUpscaler(aiScaleFor(needed)); }
   catch(e){ throw e; }
   let tensor;
   try{
@@ -597,4 +629,4 @@ async function vectorizeImage(imgd, opts){
   }
   return svg;
 }
-window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit, sharpenCanvas, upscaleImageAI, upscalePdf, upscaleAudio, upscaleGif, vectorizeImage };
+window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit, sharpenCanvas, upscaleImageAI, preloadAIUpscaler, aiScaleFor, upscalePdf, upscaleAudio, upscaleGif, vectorizeImage };
