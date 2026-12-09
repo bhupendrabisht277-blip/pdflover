@@ -1,0 +1,5 @@
+TensorFlow.js (@tensorflow/tfjs@4.22.0) is licensed under the Apache License 2.0.
+The npm package declares "license": "Apache-2.0" in its package.json but ships no
+LICENSE file in the tarball; the full text is at
+https://www.apache.org/licenses/LICENSE-2.0
+Source: https://github.com/tensorflow/tfjs
