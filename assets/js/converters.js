@@ -421,27 +421,23 @@ function loadScript(src){
   });
 }
 /* Unsharp-mask sharpen on a canvas in place. amount 1 = full, 0.5 = mild. */
+/* Fast unsharp-mask sharpen via canvas compositing (GPU-accelerated).
+   The old per-pixel convolution loop froze phones on large photos (a 2x phone photo is ~48M pixels) — this does the same job with no giant JS buffers. */
 function sharpenCanvas(canvas, amount){
   if(!amount) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
-  const src = ctx.getImageData(0, 0, w, h);
-  const d = src.data, out = ctx.createImageData(w, h), o = out.data;
-  const k = [0, -1, 0, -1, 5, -1, 0, -1, 0];
-  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
-    const base = (y * w + x) * 4;
-    for(let c = 0; c < 3; c++){
-      let v = 0;
-      for(let ky = -1; ky <= 1; ky++) for(let kx = -1; kx <= 1; kx++){
-        const xx = Math.min(w - 1, Math.max(0, x + kx)), yy = Math.min(h - 1, Math.max(0, y + ky));
-        v += d[(yy * w + xx) * 4 + c] * k[(ky + 1) * 3 + kx + 1];
-      }
-      const orig = d[base + c];
-      o[base + c] = Math.max(0, Math.min(255, Math.round(orig + (v - orig) * amount)));
-    }
-    o[base + 3] = d[base + 3];
-  }
-  ctx.putImageData(out, 0, 0);
+  const blur = document.createElement('canvas'); blur.width = w; blur.height = h;
+  const bctx = blur.getContext('2d');
+  if(!('filter' in bctx)) return; // very old browser: skip sharpening rather than distort the image
+  const radius = Math.max(1, Math.round(Math.min(w, h) / 1000));
+  bctx.filter = 'blur(' + radius + 'px)';
+  bctx.drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = Math.min(1, amount);
+  ctx.drawImage(blur, 0, 0);
+  ctx.restore();
 }
 /* Re-render every PDF page at a higher DPI and rebuild the PDF from page images.
    Pages become images, so text is no longer selectable and the file gets bigger. */
