@@ -266,3 +266,13 @@ $('#convert-btn').onclick = async ()=>{
 renderPills(); renderGrid(); bindToolLinks();
 window.PDFLoverApp = { openTool, setFiles, TOOLS };
 if(location.hash.startsWith('#tool-')) openTool(location.hash.slice(6));
+
+/* Full-site animation: scroll reveal with stagger (cards, sections, panel, hero) */
+try{
+  var rvEls=Array.prototype.slice.call(document.querySelectorAll('.card,.section-card,.panel,.hero,.seo-copy'));
+  if(!('IntersectionObserver' in window)){rvEls.forEach(function(el){el.classList.add('in');});}
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var t=e.target;t.classList.add('in');setTimeout(function(){t.style.transitionDelay='0s';t.classList.remove('rv');},1100);io.unobserve(t);}});},{threshold:.1});
+    rvEls.forEach(function(el,i){el.classList.add('rv');el.style.transitionDelay=((i%8)*50)+'ms';io.observe(el);});
+  }
+}catch(e){}
