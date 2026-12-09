@@ -1,4 +1,4 @@
-# PDF Lover — GitHub Pages build
+# PDFMINT — GitHub Pages build
 
 Free online PDF tools. **All 43 tools run entirely in the browser** — no file is
 ever uploaded to a server, and there is no redirect to iLovePDF or any other site.
@@ -28,10 +28,10 @@ Replace `\<username\>` with your GitHub username everywhere it appears
    the owner — do not invent another one silently.
 2. Upload everything in this folder to the repo, branch **`main`**, root of the repo.
 3. Repo → **Settings → Pages** → Build and deployment → Source: **Deploy from a branch** → Branch: `main`, folder: `/ (root)` → Save.
-4. Wait 1–2 minutes. The site is live at `https://bhupendrabisht277-blip.github.io/pdflover/`
+4. Wait 1–2 minutes. The site is live at `https://pdfmint.cc.cd/`
 5. In Google Search Console, add that URL as a property, verify ownership
    (HTML-tag method — paste the tag into `index.html` `<head>`), and submit
-   `https://bhupendrabisht277-blip.github.io/pdflover/sitemap.xml`.
+   `https://pdfmint.cc.cd/sitemap.xml`.
 
 ## Adding ads (AdSense / Adsterra)
 
