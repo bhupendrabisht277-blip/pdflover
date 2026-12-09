@@ -297,8 +297,8 @@ async function unzipFiles(bytes){
 }
 /* --- Archive: unrar (lazy, needs internet) --- */
 async function unrarFiles(bytes, password){
-  const mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/index.esm.js');
-  const wasmBinary = await (await fetch('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/unrar.wasm')).arrayBuffer();
+  const mod = await import('/assets/vendor/unrar/index.esm.js');
+  const wasmBinary = await (await fetch('/assets/vendor/unrar/js/unrar.wasm')).arrayBuffer();
   const extractor = await mod.createExtractorFromData({data: bytes, wasmBinary, password: password || ''});
   const extracted = extractor.extract();
   const out = [];
