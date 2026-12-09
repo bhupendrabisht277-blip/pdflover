@@ -46,6 +46,11 @@
   <url><loc>https://pdfmint.cc.cd/text-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/image-resizer.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/scan-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/upscale-image.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/upscale-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/upscale-audio.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/upscale-gif.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/image-to-svg.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/mp3-to-wav.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/audio-to-wav.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/wav-to-mp3.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -82,4 +87,5 @@
   <url><loc>https://pdfmint.cc.cd/text-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/color-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/number-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/upscale-tools.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
 </urlset>
