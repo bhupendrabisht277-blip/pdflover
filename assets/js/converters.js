@@ -295,6 +295,21 @@ async function unzipFiles(bytes){
   if(!out.length) throw new Error('This ZIP file is empty.');
   return out;
 }
+/* --- Archive: unrar (lazy, needs internet) --- */
+async function unrarFiles(bytes, password){
+  const mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/index.esm.js');
+  const wasmBinary = await (await fetch('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/unrar.wasm')).arrayBuffer();
+  const extractor = await mod.createExtractorFromData({data: bytes, wasmBinary, password: password || ''});
+  const extracted = extractor.extract();
+  const out = [];
+  for(const f of extracted.files){
+    if(f.fileHeader.flags.directory) continue;
+    if(!f.extraction) continue;
+    out.push({name: f.fileHeader.name, blob: new Blob([f.extraction])});
+  }
+  if(!out.length) throw new Error('This RAR file is empty or could not be extracted.');
+  return out;
+}
 /* --- Colour helpers --- */
 function hexToRgb(hex){
   const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
@@ -366,4 +381,4 @@ async function ocrPdf(bytes, onProgress, lang){
   await doc.destroy();
   return out.join('\n\n');
 }
-window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit };
+window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit };
