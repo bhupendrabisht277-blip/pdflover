@@ -63,7 +63,7 @@ a.card{color:inherit;text-decoration:none}
 /* Browse by section (homepage) */
 .sections{margin:26px 0 6px}
 .sections h2{text-align:center;font-size:22px;margin:0 0 14px;font-weight:800}
-.section-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.section-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
 .section-card{border:1px solid #9fd8b8;border-radius:16px;padding:22px 16px 18px;background:#eafaf1;text-align:center;transition:box-shadow .15s,transform .15s}
 .section-card:hover{box-shadow:0 8px 24px rgba(0,0,0,.14);transform:translateY(-2px);text-decoration:none}
 .section-card .ic{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#fff;font-weight:900;letter-spacing:.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 8px rgba(0,0,0,.20)}
@@ -71,4 +71,4 @@ a.card{color:inherit;text-decoration:none}
 .section-card p{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.45}
 .section-card .count{display:inline-block;font-size:12px;font-weight:700;color:var(--green-dark);background:#d9f2e3;border-radius:999px;padding:4px 12px}
 @media(max-width:1100px){.section-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.section-grid{grid-template-columns:repeat(1,1fr)}}
+@media(max-width:760px){.section-grid{grid-template-columns:repeat(2,1fr)}}
