@@ -493,7 +493,16 @@ async function upscaleImageAI(img, onProgress){
   try{
     const cv = document.createElement('canvas');
     cv.width = tensor.shape[1]; cv.height = tensor.shape[0];
-    await window.tf.browser.toPixels(tensor, cv);
+    // Model output is float32 in [0,255]; toPixels only accepts float32 in [0,1]
+    // or int32 in [0,255] — clip and convert to int first.
+    const clipped = tensor.clipByValue(0, 255);
+    const intTensor = clipped.toInt();
+    clipped.dispose();
+    try{
+      await window.tf.browser.toPixels(intTensor, cv);
+    }finally{
+      try{ intTensor.dispose(); }catch(e){}
+    }
     return cv;
   }finally{
     try{ tensor.dispose(); }catch(e){}
