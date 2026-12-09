@@ -30,19 +30,20 @@ async function extractPagesText(bytes){
   await doc.destroy();
   return pages;
 }
-async function renderPageImage(bytes, pageNum, format){
+async function renderPageImage(bytes, pageNum, format, scaleOpt){
   const doc = await pdfjsDoc(bytes);
   const page = await doc.getPage(pageNum);
-  const scale = 3, vp = page.getViewport({scale}); /* max quality: 216 DPI render */
+  const scale = scaleOpt || 3, vp = page.getViewport({scale}); /* max quality: 216 DPI render */
   const canvas = document.createElement('canvas');
   canvas.width = vp.width; canvas.height = vp.height;
   await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
   await doc.destroy();
   return new Promise(res => canvas.toBlob(b => res(b), format==='jpg'?'image/jpeg':'image/png', 1.0)); /* JPEG at max quality 1.0; PNG is lossless */
 }
-function zipDownload(files, zipName){ // files: [{name, blob|bytes}]
+function zipDownload(files, zipName, opts){ // files: [{name, blob|bytes}]
   const zip = new JSZip();
-  for(const f of files) zip.file(f.name, f.blob || f.bytes);
+  const zipOpts = opts && opts.compression === 'DEFLATE' ? {compression:'DEFLATE', compressionOptions:{level:6}} : opts && opts.compression === 'STORE' ? {compression:'STORE'} : null;
+  for(const f of files){ if(zipOpts) zip.file(f.name, f.blob || f.bytes, zipOpts); else zip.file(f.name, f.blob || f.bytes); }
   return zip.generateAsync({type:'blob'}).then(b => ({blob:b, filename:zipName}));
 }
 /* --- Office (text-based) --- */
@@ -108,13 +109,13 @@ async function officeText(file){
   }
   return await readText(file);
 }
-function makeEpub(pages, title){
+function makeEpub(pages, title, author){
   const zip = new JSZip();
   zip.file('mimetype','application/epub+zip',{compression:'STORE'});
   zip.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
   const chapters = pages.map((t,i)=>'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Page '+(i+1)+'</title></head><body><h1>Page '+(i+1)+'</h1><p>'+esc(t).replace(/\n/g,'</p><p>')+'</p></body></html>');
   chapters.forEach((c,i)=>zip.file('OEBPS/chapter'+(i+1)+'.xhtml', c));
-  zip.file('OEBPS/content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+esc(title)+'</dc:title><dc:creator>PDFMINT</dc:creator><dc:language>en</dc:language><dc:identifier id="id">pdf-lover-'+Date.now()+'</dc:identifier></metadata><manifest>' + chapters.map((_,i)=>'<item id="ch'+(i+1)+'" href="chapter'+(i+1)+'.xhtml" media-type="application/xhtml+xml"/>').join('') + '</manifest><spine>' + chapters.map((_,i)=>'<itemref idref="ch'+(i+1)+'"/>').join('') + '</spine></package>');
+  zip.file('OEBPS/content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+esc(title)+'</dc:title><dc:creator>'+esc(author||'PDFMINT')+'</dc:creator><dc:language>en</dc:language><dc:identifier id="id">pdf-lover-'+Date.now()+'</dc:identifier></metadata><manifest>' + chapters.map((_,i)=>'<item id="ch'+(i+1)+'" href="chapter'+(i+1)+'.xhtml" media-type="application/xhtml+xml"/>').join('') + '</manifest><spine>' + chapters.map((_,i)=>'<itemref idref="ch'+(i+1)+'"/>').join('') + '</spine></package>');
   zip.file('OEBPS/toc.ncx','<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="pdf-lover"/></head><docTitle><text>'+esc(title)+'</text></docTitle><navMap>' + chapters.map((_,i)=>'<navPoint id="np'+(i+1)+'" playOrder="'+(i+1)+'"><navLabel><text>Page '+(i+1)+'</text></navLabel><content src="chapter'+(i+1)+'.xhtml"/></navPoint>').join('') + '</navMap></ncx>');
   return zip.generateAsync({type:'blob'});
 }
@@ -128,10 +129,11 @@ async function epubText(file){
   }
   return out.join('\n\n');
 }
-async function textToPdfDoc(lines, title){
+async function textToPdfDoc(lines, title, size){
   const doc = await PL.PDFDocument.create();
   const font = await doc.embedFont(PL.StandardFonts.Helvetica);
   const bold = await doc.embedFont(PL.StandardFonts.HelveticaBold);
+  const fs = size || 11;
   if(title) { const p = doc.addPage([595,842]); p.drawText(title,{x:50,y:780,size:18,font:bold}); }
   let page = doc.addPage([595,842]); let y = 790;
   const wrap = (text, size, fnt, maxW) => {
@@ -141,16 +143,211 @@ async function textToPdfDoc(lines, title){
     if(line) lines.push(line); return lines;
   };
   for(const raw of lines){
-    for(const ln of wrap(raw, 11, font, 495)){
+    for(const ln of wrap(raw, fs, font, 495)){
       if(y < 50){ page = doc.addPage([595,842]); y = 790; }
-      page.drawText(ln,{x:50,y,size:11,font}); y -= 16;
+      page.drawText(ln,{x:50,y,size:fs,font}); y -= fs + 5;
     }
     y -= 6;
   }
   return doc;
 }
+/* --- New PDF tools (Header & Footer / Flatten / Metadata / Resize Pages) --- */
+async function headerFooterPdf(bytes, o){
+  const header = (o.header || '').trim(), footer = (o.footer || '').trim();
+  if(!header && !footer) throw new Error('Enter a header or footer text.');
+  const doc = await loadPdfDoc(bytes);
+  const font = await doc.embedFont(PL.StandardFonts.Helvetica);
+  const size = parseInt(o.size || '12', 10) || 12;
+  const pos = o.position || 'Both';
+  const scope = o.pages || 'All pages';
+  let stamped = 0;
+  const all = doc.getPages();
+  for(let pi = 0; pi < all.length; pi++){
+    if(scope === 'First page only' && pi !== 0) continue;
+    if(scope === 'Last page only' && pi !== all.length - 1) continue;
+    const p = all[pi];
+    stamped++;
+    const w = p.getWidth(), h = p.getHeight();
+    if(header && pos !== 'Footer only'){
+      const tw = font.widthOfTextAtSize(header, size);
+      p.drawText(header, {x: Math.max(20, (w - tw) / 2), y: h - 30, size, font, color: PL.rgb(0.3, 0.3, 0.3)});
+    }
+    if(footer && pos !== 'Header only'){
+      const tw = font.widthOfTextAtSize(footer, size);
+      p.drawText(footer, {x: Math.max(20, (w - tw) / 2), y: 20, size, font, color: PL.rgb(0.3, 0.3, 0.3)});
+    }
+  }
+  return {bytes: await doc.save(), msg: 'Header/footer added to ' + stamped + ' page(s) (' + scope.toLowerCase() + ').'};
+}
+async function flattenPdf(bytes){
+  const doc = await loadPdfDoc(bytes);
+  const form = doc.getForm();
+  const count = form.getFields().length;
+  form.flatten();
+  return {bytes: await doc.save(), msg: count ? ('Flattened ' + count + ' form field(s) — values are now permanent text.') : 'This PDF has no form fields — re-saved as-is.'};
+}
+async function editMetadataPdf(bytes, o){
+  const doc = await loadPdfDoc(bytes);
+  const set = [];
+  if((o.title || '').trim()){ doc.setTitle(o.title.trim()); set.push('title'); }
+  if((o.author || '').trim()){ doc.setAuthor(o.author.trim()); set.push('author'); }
+  if((o.subject || '').trim()){ doc.setSubject(o.subject.trim()); set.push('subject'); }
+  if((o.keywords || '').trim()){ doc.setKeywords(o.keywords.split(',').map(s=>s.trim()).filter(Boolean)); set.push('keywords'); }
+  if(!set.length) throw new Error('Enter at least one metadata value (title, author, subject or keywords).');
+  return {bytes: await doc.save(), msg: 'Metadata updated: ' + set.join(', ') + '.'};
+}
+const PAGE_SIZES = {'A4':[595.28,841.89],'Letter':[612,792],'Legal':[612,1008],'A5':[419.53,595.28]};
+async function resizePdfPages(bytes, sizeName){
+  const size = PAGE_SIZES[sizeName] || PAGE_SIZES.A4;
+  const src = await loadPdfDoc(bytes);
+  const out = await PL.PDFDocument.create();
+  const n = src.getPageCount();
+  for(let i=0;i<n;i++){
+    const p = src.getPages()[i];
+    const embedded = await out.embedPdf(src, [i]);
+    const s = Math.min(size[0]/p.getWidth(), size[1]/p.getHeight());
+    const w = p.getWidth()*s, h = p.getHeight()*s;
+    const pg = out.addPage(size);
+    pg.drawPage(embedded[0], {x:(size[0]-w)/2, y:(size[1]-h)/2, width:w, height:h});
+  }
+  return {bytes: await out.save(), msg: 'Resized ' + n + ' page(s) to ' + sizeName + ' (' + size[0] + ' x ' + size[1] + ' pt).'};
+}
+/* --- Audio tools: Web Audio decode + WAV encode; MP3 via lamejs (lazy CDN load) --- */
+function encodeWav(ab){
+  const numCh = ab.numberOfChannels, sr = ab.sampleRate, len = ab.length;
+  const blockAlign = numCh * 2, dataSize = len * blockAlign;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const v = new DataView(buf);
+  const wstr = (off, s) => { for(let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); wstr(8, 'WAVE'); wstr(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, numCh, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true); v.setUint16(34, 16, true);
+  wstr(36, 'data'); v.setUint32(40, dataSize, true);
+  const chans = [];
+  for(let c = 0; c < numCh; c++) chans.push(ab.getChannelData(c));
+  let off = 44;
+  for(let i = 0; i < len; i++) for(let c = 0; c < numCh; c++){
+    const s = Math.max(-1, Math.min(1, chans[c][i]));
+    v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
+  }
+  return buf;
+}
+async function audioToWav(bytes, opts){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) throw new Error('Web Audio is not supported in this browser.');
+  const ctx = new AC();
+  try{
+    const ab = await ctx.decodeAudioData(bytes.slice(0));
+    let out = ab;
+    const targetSr = opts && opts.sampleRate ? parseInt(opts.sampleRate, 10) : 0;
+    const targetCh = opts && opts.channels ? parseInt(opts.channels, 10) : 0;
+    if((targetSr && targetSr !== ab.sampleRate) || (targetCh && targetCh !== ab.numberOfChannels)){
+      const sr = targetSr || ab.sampleRate;
+      const ch = targetCh || ab.numberOfChannels;
+      const off = new OfflineAudioContext(ch, Math.max(1, Math.ceil(ab.duration * sr)), sr);
+      const src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+      out = await off.startRendering();
+    }
+    return {bytes: encodeWav(out), msg: 'Converted to WAV (' + out.numberOfChannels + ' ch, ' + out.sampleRate + ' Hz, 16-bit PCM).'};
+  } finally { if(ctx.close) ctx.close(); }
+}
+async function wavToMp3(bytes, kbps){
+  if(!window.lamejs){
+    await new Promise((res, rej)=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
+      s.onload=res; s.onerror=()=>rej(new Error('lamejs could not be loaded — MP3 encoding needs an internet connection.'));
+      document.head.appendChild(s);
+    });
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) throw new Error('Web Audio is not supported in this browser.');
+  const ctx = new AC();
+  try{
+    const ab = await ctx.decodeAudioData(bytes.slice(0));
+    const ch = ab.numberOfChannels, sr = ab.sampleRate;
+    const enc = new window.lamejs.Mp3Encoder(ch, sr, kbps || 128);
+    const to16 = fl => { const out = new Int16Array(fl.length); for(let i = 0; i < fl.length; i++){ const s = Math.max(-1, Math.min(1, fl[i])); out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF; } return out; };
+    const chunks = [], block = 1152;
+    const left = to16(ab.getChannelData(0));
+    const right = ch > 1 ? to16(ab.getChannelData(1)) : null;
+    for(let i = 0; i < left.length; i += block){
+      const l = left.subarray(i, i + block);
+      const chunk = right ? enc.encodeBuffer(l, right.subarray(i, i + block)) : enc.encodeBuffer(l);
+      if(chunk.length) chunks.push(chunk);
+    }
+    const end = enc.flush();
+    if(end.length) chunks.push(end);
+    let total = 0; chunks.forEach(c => total += c.length);
+    const out = new Uint8Array(total); let off = 0; chunks.forEach(c => { out.set(c, off); off += c.length; });
+    return {bytes: out, msg: 'Converted to MP3 (' + (kbps || 128) + ' kbps, ' + ch + ' ch, ' + sr + ' Hz).'};
+  } finally { if(ctx.close) ctx.close(); }
+}
+/* --- Archive: unzip --- */
+async function unzipFiles(bytes){
+  const zip = await JSZip.loadAsync(bytes);
+  const out = [];
+  for(const k of Object.keys(zip.files)){
+    const f = zip.files[k];
+    if(f.dir) continue;
+    out.push({name: k, blob: new Blob([await f.async('uint8array')])});
+  }
+  if(!out.length) throw new Error('This ZIP file is empty.');
+  return out;
+}
+/* --- Colour helpers --- */
+function hexToRgb(hex){
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+  if(!m) return null;
+  const n = parseInt(m[1], 16);
+  return {r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255};
+}
+function rgbToHex(r, g, b){
+  const h = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b);
+}
+function rgbToHsl(r, g, b){
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0; const l = (max + min) / 2;
+  if(max !== min){
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if(max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if(max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return {h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100)};
+}
+function hslToRgb(h, s, l){
+  h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if(h < 60){ r = c; g = x; } else if(h < 120){ r = x; g = c; } else if(h < 180){ g = c; b = x; }
+  else if(h < 240){ g = x; b = c; } else if(h < 300){ r = x; b = c; } else { r = c; b = x; }
+  return {r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255)};
+}
+/* --- Unit converter (SI base factors) --- */
+const UNIT_FACTORS = {
+  Length: {mm: 0.001, cm: 0.01, m: 1, km: 1000, inch: 0.0254, foot: 0.3048, yard: 0.9144, mile: 1609.344},
+  Weight: {mg: 0.000001, g: 0.001, kg: 1, tonne: 1000, oz: 0.028349523125, lb: 0.45359237},
+  Volume: {ml: 0.001, l: 1, m3: 1000, cup: 0.2365882365, pint: 0.473176473, gallon: 3.785411784, 'fl oz': 0.0295735295625},
+  Speed: {'m/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, knot: 0.514444},
+  Area: {m2: 1, km2: 1000000, hectare: 10000, acre: 4046.8564224, 'sq ft': 0.09290304, 'sq in': 0.00064516},
+  Time: {ms: 0.001, s: 1, min: 60, hour: 3600, day: 86400, week: 604800}
+};
+function convertUnit(category, value, from, to){
+  if(category === 'Temperature'){
+    const toC = from === 'Celsius' ? value : from === 'Fahrenheit' ? (value - 32) * 5 / 9 : value - 273.15;
+    return to === 'Celsius' ? toC : to === 'Fahrenheit' ? toC * 9 / 5 + 32 : toC + 273.15;
+  }
+  const table = UNIT_FACTORS[category];
+  if(!table || !(from in table) || !(to in table)) throw new Error('Unknown unit for ' + category + '.');
+  return value * table[from] / table[to];
+}
 /* OCR (optional, lazy): loads Tesseract.js from CDN only when the user opens OCR. */
-async function ocrPdf(bytes, onProgress){
+async function ocrPdf(bytes, onProgress, lang){
   if(!window.Tesseract){
     await new Promise((res, rej)=>{
       const s=document.createElement('script');
@@ -163,10 +360,10 @@ async function ocrPdf(bytes, onProgress){
   for(let i=1;i<=doc.numPages;i++){
     onProgress && onProgress(i, doc.numPages);
     const blob = await renderPageImage(bytes, i, 'png');
-    const r = await window.Tesseract.recognize(blob, 'eng');
+    const r = await window.Tesseract.recognize(blob, lang || 'eng');
     out.push('--- Page '+i+' ---\n' + (r.data.text||'').trim());
   }
   await doc.destroy();
   return out.join('\n\n');
 }
-window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf };
+window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit };
