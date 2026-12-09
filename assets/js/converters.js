@@ -213,24 +213,53 @@ async function resizePdfPages(bytes, sizeName){
   return {bytes: await out.save(), msg: 'Resized ' + n + ' page(s) to ' + sizeName + ' (' + size[0] + ' x ' + size[1] + ' pt).'};
 }
 /* --- Audio tools: Web Audio decode + WAV encode; MP3 via lamejs (lazy CDN load) --- */
-function encodeWav(ab){
+function encodeWav(ab, bits){
+  bits = bits === 24 ? 24 : 16; /* 16-bit default — existing callers pass nothing */
+  const bytesPerSample = bits / 8;
   const numCh = ab.numberOfChannels, sr = ab.sampleRate, len = ab.length;
-  const blockAlign = numCh * 2, dataSize = len * blockAlign;
+  const blockAlign = numCh * bytesPerSample, dataSize = len * blockAlign;
   const buf = new ArrayBuffer(44 + dataSize);
   const v = new DataView(buf);
   const wstr = (off, s) => { for(let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
   wstr(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); wstr(8, 'WAVE'); wstr(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, numCh, true);
-  v.setUint32(24, sr, true); v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true); v.setUint16(34, 16, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true); v.setUint16(34, bits, true);
   wstr(36, 'data'); v.setUint32(40, dataSize, true);
   const chans = [];
   for(let c = 0; c < numCh; c++) chans.push(ab.getChannelData(c));
   let off = 44;
   for(let i = 0; i < len; i++) for(let c = 0; c < numCh; c++){
     const s = Math.max(-1, Math.min(1, chans[c][i]));
-    v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
+    if(bits === 24){
+      const n = Math.round(s * 8388607);
+      v.setUint8(off, n & 0xFF); v.setUint8(off + 1, (n >> 8) & 0xFF); v.setUint8(off + 2, (n >> 16) & 0xFF);
+      off += 3;
+    } else {
+      v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
+    }
   }
   return buf;
+}
+/* Upsample audio to a higher sample rate (and bit depth). Resampling adds no new detail. */
+async function upscaleAudio(bytes, opts){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) throw new Error('Web Audio is not supported in this browser.');
+  const ctx = new AC();
+  try{
+    const ab = await ctx.decodeAudioData(bytes.slice(0));
+    const targetSr = (opts && opts.sampleRate) ? parseInt(opts.sampleRate, 10) : 48000;
+    const bits = (opts && opts.bits) === 24 ? 24 : 16;
+    if(targetSr && targetSr !== ab.sampleRate && Math.ceil(ab.duration * targetSr) > 60000000){
+      throw new Error('This audio is too long to upsample to ' + targetSr + ' Hz in the browser — try a lower sample rate or a shorter clip.');
+    }
+    let out = ab;
+    if(targetSr && targetSr !== ab.sampleRate){
+      const off = new OfflineAudioContext(ab.numberOfChannels, Math.max(1, Math.ceil(ab.duration * targetSr)), targetSr);
+      const src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+      out = await off.startRendering();
+    }
+    return {bytes: encodeWav(out, bits), msg: 'Upsampled to ' + out.sampleRate + ' Hz, ' + bits + '-bit PCM (' + out.numberOfChannels + ' ch). No new detail is added — the sound is unchanged, only the file format is higher-resolution.'};
+  } finally { if(ctx.close) ctx.close(); }
 }
 async function audioToWav(bytes, opts){
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -381,4 +410,126 @@ async function ocrPdf(bytes, onProgress, lang){
   await doc.destroy();
   return out.join('\n\n');
 }
-window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit };
+/* --- Upscale tools: image sharpen, PDF re-render, GIF frame upscale, SVG vectorize --- */
+function loadScript(src){
+  if(document.querySelector('script[src="' + src + '"]')) return Promise.resolve();
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('Could not load ' + src + ' — check your internet connection.'));
+    document.head.appendChild(s);
+  });
+}
+/* Unsharp-mask sharpen on a canvas in place. amount 1 = full, 0.5 = mild. */
+function sharpenCanvas(canvas, amount){
+  if(!amount) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const src = ctx.getImageData(0, 0, w, h);
+  const d = src.data, out = ctx.createImageData(w, h), o = out.data;
+  const k = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const base = (y * w + x) * 4;
+    for(let c = 0; c < 3; c++){
+      let v = 0;
+      for(let ky = -1; ky <= 1; ky++) for(let kx = -1; kx <= 1; kx++){
+        const xx = Math.min(w - 1, Math.max(0, x + kx)), yy = Math.min(h - 1, Math.max(0, y + ky));
+        v += d[(yy * w + xx) * 4 + c] * k[(ky + 1) * 3 + kx + 1];
+      }
+      const orig = d[base + c];
+      o[base + c] = Math.max(0, Math.min(255, Math.round(orig + (v - orig) * amount)));
+    }
+    o[base + 3] = d[base + 3];
+  }
+  ctx.putImageData(out, 0, 0);
+}
+/* Re-render every PDF page at a higher DPI and rebuild the PDF from page images.
+   Pages become images, so text is no longer selectable and the file gets bigger. */
+async function upscalePdf(bytes, dpi, quality, onProgress){
+  const scale = (dpi || 300) / 72;
+  const q = quality == null ? 1.0 : quality;
+  const doc = await pdfjsDoc(bytes);
+  const out = await PL.PDFDocument.create();
+  const n = doc.numPages;
+  for(let i = 1; i <= n; i++){
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({scale});
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+    await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+    const blob = await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', q));
+    if(!blob) throw new Error('Could not render page ' + i + '.');
+    const img = await out.embedJpg(await blob.arrayBuffer());
+    const w = img.width / scale, h = img.height / scale;
+    const p = out.addPage([w, h]);
+    p.drawImage(img, {x: 0, y: 0, width: w, height: h});
+    onProgress && onProgress(i, n);
+  }
+  await doc.destroy();
+  return {bytes: await out.save(), msg: 'Re-rendered ' + n + ' page(s) at ' + (dpi || 300) + ' DPI (JPEG quality ' + Math.round(q * 100) + '%). Pages are now images — text is not selectable.'};
+}
+/* Upscale an animated GIF frame by frame: composite each frame (honouring disposal),
+   upscale it on canvas, re-encode with gif.js. Transparent areas become white. */
+async function upscaleGif(bytes, opts, onProgress){
+  const scale = (opts && opts.scale) || 2;
+  const mode = (opts && opts.mode) || 'Smooth';
+  await loadScript('/assets/vendor/gifuct/gifuct.bundle.js');
+  if(!window.Gifuct) throw new Error('GIF decoder could not be loaded.');
+  const gif = window.Gifuct.parseGIF(bytes.slice(0));
+  const W = gif.lsd.width, H = gif.lsd.height;
+  if(!W || !H) throw new Error('Could not read this GIF.');
+  const frames = window.Gifuct.decompressFrames(gif, true);
+  if(!frames.length) throw new Error('No frames found in this GIF.');
+  if(frames.length > 300) throw new Error('This GIF has ' + frames.length + ' frames — too many to upscale in the browser (max 300).');
+  const ow = W * scale, oh = H * scale;
+  if(ow > 4000 || oh > 4000) throw new Error('Upscaled GIF would be larger than 4000 px on a side — try 2x instead.');
+  await loadScript('/assets/vendor/gifjs/gif.js');
+  if(!window.GIF) throw new Error('GIF encoder could not be loaded.');
+  const enc = new window.GIF({workers: 2, quality: 10, width: ow, height: oh, repeat: 0, background: '#ffffff', workerScript: '/assets/vendor/gifjs/gif.worker.js'});
+  const full = document.createElement('canvas'); full.width = W; full.height = H;
+  const fctx = full.getContext('2d');
+  const snap = document.createElement('canvas'); snap.width = W; snap.height = H;
+  const sctx = snap.getContext('2d');
+  const patch = document.createElement('canvas');
+  const pctx = patch.getContext('2d');
+  const up = document.createElement('canvas'); up.width = ow; up.height = oh;
+  const uctx = up.getContext('2d');
+  for(let i = 0; i < frames.length; i++){
+    const fr = frames[i], d = fr.dims;
+    if(fr.disposalType === 3){ sctx.clearRect(0, 0, W, H); sctx.drawImage(full, 0, 0); }
+    patch.width = d.width; patch.height = d.height;
+    pctx.putImageData(new ImageData(fr.patch, d.width, d.height), 0, 0);
+    fctx.drawImage(patch, d.left, d.top);
+    uctx.fillStyle = '#ffffff'; uctx.fillRect(0, 0, ow, oh);
+    uctx.imageSmoothingEnabled = true; uctx.imageSmoothingQuality = 'high';
+    uctx.drawImage(full, 0, 0, ow, oh);
+    if(mode === 'Sharp') sharpenCanvas(up, 1);
+    const ms = fr.delay ? Math.max(20, fr.delay * 10) : 100;
+    enc.addFrame(up, {copy: true, delay: ms});
+    if(fr.disposalType === 2) fctx.clearRect(d.left, d.top, d.width, d.height);
+    if(fr.disposalType === 3){ fctx.clearRect(0, 0, W, H); fctx.drawImage(snap, 0, 0); }
+    onProgress && onProgress((i + 1) / frames.length * 50);
+  }
+  const blob = await new Promise((res, rej)=>{
+    enc.on('finished', b => res(b));
+    enc.on('abort', () => rej(new Error('GIF encoding was aborted.')));
+    enc.on('progress', p => { onProgress && onProgress(50 + p * 50); });
+    enc.render();
+  });
+  return {blob, msg: 'Upscaled ' + frames.length + ' frame(s) ' + scale + 'x to ' + ow + 'x' + oh + 'px (' + mode + '). Animation and frame delays kept; transparent areas became white.'};
+}
+/* Trace a raster image to SVG with imagetracerjs (MIT). Best for logos and simple graphics. */
+async function vectorizeImage(imgd, opts){
+  await loadScript('/assets/vendor/imagetracer/imagetracer_v1.2.6.js');
+  if(!window.ImageTracer) throw new Error('Vectorizer could not be loaded.');
+  const colors = (opts && opts.colors) || 8;
+  const detail = (opts && opts.detail) || 'Medium';
+  const D = {High: {ltres: 0.5, qtres: 0.5, pathomit: 0}, Medium: {ltres: 1, qtres: 1, pathomit: 8}, Smooth: {ltres: 2, qtres: 2, pathomit: 16}}[detail] || {ltres: 1, qtres: 1, pathomit: 8};
+  let svg = window.ImageTracer.imagedataToSVG(imgd, {numberofcolors: colors, ltres: D.ltres, qtres: D.qtres, pathomit: D.pathomit, scale: 1, roundcoords: 1});
+  if(!svg || svg.indexOf('<svg') !== 0) throw new Error('Could not trace this image — try a simpler graphic with fewer colours.');
+  if((opts && opts.background) === 'Transparent'){
+    svg = svg.replace(/fill="rgb\(255,255,255\)"/g, 'fill="none"');
+  }
+  return svg;
+}
+window.PDFLover = { PL, esc, downloadBlob, bytesToBlob, baseName, readBuf, readText, loadPdfDoc, pdfjsDoc, extractPagesText, renderPageImage, zipDownload, makeDocx, makeXlsx, makePptx, officeText, makeEpub, epubText, textToPdfDoc, ocrPdf, headerFooterPdf, flattenPdf, editMetadataPdf, resizePdfPages, encodeWav, audioToWav, wavToMp3, unzipFiles, unrarFiles, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, convertUnit, sharpenCanvas, upscalePdf, upscaleAudio, upscaleGif, vectorizeImage };
