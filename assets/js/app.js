@@ -291,3 +291,25 @@ try{
     rvEls.forEach(function(el,i){el.classList.add('rv');el.style.transitionDelay=((i%8)*50)+'ms';io.observe(el);});
   }
 }catch(e){}
+
+/* Engage widgets (Like / Subscribe / Comment) — Firebase from the official CDN, then engage.js.
+   Each script is attempted in order but a blocked CDN never breaks the chain:
+   engage.js loads anyway and renders the section in a degraded state. */
+(function(){
+  function loadScript(src){
+    return new Promise(function(res){
+      var s=document.createElement('script');
+      s.src=src; s.async=true;
+      s.onload=function(){res(true);};
+      s.onerror=function(){res(false);};
+      document.head.appendChild(s);
+    });
+  }
+  function start(){
+    loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
+      .then(function(){ return loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'); })
+      .then(function(){ return loadScript('assets/js/engage.js'); });
+  }
+  if(document.readyState==='complete') start();
+  else window.addEventListener('load', start);
+})();
