@@ -37,11 +37,12 @@ header.top{border-bottom:1px solid var(--green-dark);position:sticky;top:0;backg
 .panel .desc{color:var(--muted);margin:0 0 16px}
 .drop{border:2px dashed #bbb;border-radius:14px;background:#fff;padding:30px;text-align:center;margin:12px 0}
 .drop.over{border-color:var(--green);background:#f0fdf6}
-.btn{display:inline-block;border:0;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+.btn{display:inline-block;border:0;border-radius:10px;padding:16px 34px;font-size:18px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
 .btn:disabled{background:#ccc;cursor:not-allowed}
 .btn.ghost{background:#fff;color:#111;border:1px solid #ccc}
 .btn.green{background:var(--green-dark)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.panel>.row{justify-content:center}
 .row label{font-size:14px;font-weight:600}
 .row input[type=text],.row input[type=number],.row select,.row textarea{padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px}
 .row textarea{width:100%;min-height:90px}
