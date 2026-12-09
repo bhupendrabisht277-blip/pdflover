@@ -1,4 +1,4 @@
-/* PDF Lover converters — everything runs in the browser with pdf-lib / pdf.js / JSZip.
+/* PDFMINT converters — everything runs in the browser with pdf-lib / pdf.js / JSZip.
    No file is uploaded anywhere. */
 'use strict';
 const PL = window.PDFLib;
@@ -114,7 +114,7 @@ function makeEpub(pages, title){
   zip.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
   const chapters = pages.map((t,i)=>'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Page '+(i+1)+'</title></head><body><h1>Page '+(i+1)+'</h1><p>'+esc(t).replace(/\n/g,'</p><p>')+'</p></body></html>');
   chapters.forEach((c,i)=>zip.file('OEBPS/chapter'+(i+1)+'.xhtml', c));
-  zip.file('OEBPS/content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+esc(title)+'</dc:title><dc:creator>PDF Lover</dc:creator><dc:language>en</dc:language><dc:identifier id="id">pdf-lover-'+Date.now()+'</dc:identifier></metadata><manifest>' + chapters.map((_,i)=>'<item id="ch'+(i+1)+'" href="chapter'+(i+1)+'.xhtml" media-type="application/xhtml+xml"/>').join('') + '</manifest><spine>' + chapters.map((_,i)=>'<itemref idref="ch'+(i+1)+'"/>').join('') + '</spine></package>');
+  zip.file('OEBPS/content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+esc(title)+'</dc:title><dc:creator>PDFMINT</dc:creator><dc:language>en</dc:language><dc:identifier id="id">pdf-lover-'+Date.now()+'</dc:identifier></metadata><manifest>' + chapters.map((_,i)=>'<item id="ch'+(i+1)+'" href="chapter'+(i+1)+'.xhtml" media-type="application/xhtml+xml"/>').join('') + '</manifest><spine>' + chapters.map((_,i)=>'<itemref idref="ch'+(i+1)+'"/>').join('') + '</spine></package>');
   zip.file('OEBPS/toc.ncx','<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="pdf-lover"/></head><docTitle><text>'+esc(title)+'</text></docTitle><navMap>' + chapters.map((_,i)=>'<navPoint id="np'+(i+1)+'" playOrder="'+(i+1)+'"><navLabel><text>Page '+(i+1)+'</text></navLabel><content src="chapter'+(i+1)+'.xhtml"/></navPoint>').join('') + '</navMap></ncx>');
   return zip.generateAsync({type:'blob'});
 }
