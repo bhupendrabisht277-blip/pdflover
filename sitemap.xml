@@ -10,44 +10,75 @@
   <url><loc>https://pdfmint.cc.cd/split.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/compress.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/pdf-to-word.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-powerpoint.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-excel.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/word-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/powerpoint-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/excel-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/edit-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-jpg.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/jpg-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-jpg.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/word-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-excel.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/image-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-powerpoint.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-png.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/jpg-to-png.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/png-to-jpg.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/webp-to-jpg.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/webp-to-png.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/jpg-to-webp.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/png-to-webp.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/edit-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/sign.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/watermark.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/rotate.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/html-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/unlock.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/protect.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/unlock.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/watermark.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/png-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/excel-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/powerpoint-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-text.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/html-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-html.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/header-footer.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/resize-pdf-pages.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/organize.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-pdfa.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/repair.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/page-numbers.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/extract-pages.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/remove-pages.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-epub.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/epub-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-markdown.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/text-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/image-resizer.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/scan-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/mp3-to-wav.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/audio-to-wav.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/wav-to-mp3.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/ocr-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/compare.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/redact.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/crop.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-forms.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/ai-summarizer.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/translate.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-markdown.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/compare.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-forms.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/page-numbers.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/crop.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/redact.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/repair.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-to-pdfa.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/flatten-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/edit-metadata.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/create-workflow.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/remove-pages.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/extract-pages.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/png-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-png.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/image-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/create-zip.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/extract-zip.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://pdfmint.cc.cd/extract-images.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-html.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-text.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/text-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/epub-to-pdf.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/pdf-to-epub.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://pdfmint.cc.cd/image-resizer.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/unit-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/case-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/base64-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/url-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/color-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/number-converter.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/pdf-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/image-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/document-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/ebook-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/audio-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/archive-tools.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/unit-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/text-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/color-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://pdfmint.cc.cd/number-converters.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
 </urlset>
