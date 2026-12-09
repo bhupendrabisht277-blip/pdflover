@@ -33,12 +33,12 @@ async function extractPagesText(bytes){
 async function renderPageImage(bytes, pageNum, format){
   const doc = await pdfjsDoc(bytes);
   const page = await doc.getPage(pageNum);
-  const scale = 2, vp = page.getViewport({scale});
+  const scale = 3, vp = page.getViewport({scale}); /* max quality: 216 DPI render */
   const canvas = document.createElement('canvas');
   canvas.width = vp.width; canvas.height = vp.height;
   await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
   await doc.destroy();
-  return new Promise(res => canvas.toBlob(b => res(b), format==='jpg'?'image/jpeg':'image/png', 0.92));
+  return new Promise(res => canvas.toBlob(b => res(b), format==='jpg'?'image/jpeg':'image/png', 1.0)); /* JPEG at max quality 1.0; PNG is lossless */
 }
 function zipDownload(files, zipName){ // files: [{name, blob|bytes}]
   const zip = new JSZip();
