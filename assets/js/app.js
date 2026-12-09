@@ -61,21 +61,29 @@ const I = {
   file: DOC
 };
 const CAT = {all:'All', workflows:'Workflows', organize:'Organize PDF', optimize:'Optimize PDF', convert:'Convert PDF', edit:'Edit PDF', security:'PDF Security', intelligence:'PDF Intelligence'};
-/* Microsoft Office-style tile logos for converter tools: solid rounded-square tile + white bold letter(s), like Word (W, blue), Excel (X, green), PowerPoint (P, orange). Other formats use their extension as the tile label. */
+/* Microsoft Office-style tile logos for ALL tools (user order 2026-12-09 ~21:00 IST): coloured rounded-square tile with a white bold letter, layered two-tone shade like Word/Excel/PowerPoint icons — [main colour, darker shade, label]. */
 const OFFICE = {
- 'pdf-to-word':['#2B579A','W'],'word-to-pdf':['#2B579A','W'],
- 'pdf-to-excel':['#217346','X'],'excel-to-pdf':['#217346','X'],
- 'pdf-to-powerpoint':['#D24726','P'],'powerpoint-to-pdf':['#D24726','P'],
- 'pdf-to-jpg':['#B45309','JPG'],'jpg-to-pdf':['#B45309','JPG'],
- 'pdf-to-png':['#6D28D9','PNG'],'png-to-pdf':['#6D28D9','PNG'],
- 'pdf-to-html':['#E34F26','HTML'],'html-to-pdf':['#E34F26','HTML'],
- 'pdf-to-text':['#475569','TXT'],'text-to-pdf':['#475569','TXT'],
- 'pdf-to-epub':['#BE185D','EPUB'],'epub-to-pdf':['#BE185D','EPUB'],
- 'pdf-to-markdown':['#111827','MD'],
- 'image-to-pdf':['#0E7490','IMG'],'extract-images':['#0E7490','IMG'],'image-resizer':['#0E7490','IMG'],
- 'scan-to-pdf':['#0E7490','SCAN']
+ 'pdf-to-word':['#2B579A','#1F3F70','W'],'word-to-pdf':['#2B579A','#1F3F70','W'],
+ 'pdf-to-excel':['#217346','#174F31','X'],'excel-to-pdf':['#217346','#174F31','X'],
+ 'pdf-to-powerpoint':['#D24726','#9C3418','P'],'powerpoint-to-pdf':['#D24726','#9C3418','P'],
+ 'pdf-to-jpg':['#B45309','#7C3A06','JPG'],'jpg-to-pdf':['#B45309','#7C3A06','JPG'],
+ 'pdf-to-png':['#6D28D9','#4C1D95','PNG'],'png-to-pdf':['#6D28D9','#4C1D95','PNG'],
+ 'pdf-to-html':['#E34F26','#A82E12','HTML'],'html-to-pdf':['#E34F26','#A82E12','HTML'],
+ 'pdf-to-text':['#475569','#2F3D4E','TXT'],'text-to-pdf':['#475569','#2F3D4E','TXT'],
+ 'pdf-to-epub':['#BE185D','#8A1143','EPUB'],'epub-to-pdf':['#BE185D','#8A1143','EPUB'],
+ 'pdf-to-markdown':['#111827','#0B1220','MD'],
+ 'image-to-pdf':['#0E7490','#0A5568','IMG'],'extract-images':['#0E7490','#0A5568','IMG'],'image-resizer':['#0E7490','#0A5568','IMG'],
+ 'scan-to-pdf':['#0E7490','#0A5568','SCAN'],
+ 'merge':['#0078D4','#005A9E','M'],'split':['#038387','#025E5F','S'],'compress':['#7719AA','#5A1280','C'],
+ 'edit-pdf':['#E3008C','#A80068','E'],'sign':['#0F4C81','#0A3558','S'],'watermark':['#92400E','#6B2F0A','W'],
+ 'rotate':['#4D7C0F','#365A0A','R'],'unlock':['#A4262C','#7A1C20','U'],'protect':['#C43E1C','#8F2C13','P'],
+ 'organize':['#0078D4','#005A9E','O'],'pdf-to-pdfa':['#7C3AED','#5B21B6','A'],'repair':['#B45309','#7C3A06','R'],
+ 'page-numbers':['#475569','#2F3D4E','123'],'ocr-pdf':['#7719AA','#5A1280','OCR'],'compare':['#D97706','#9A5A05','C'],
+ 'redact':['#111827','#0B1220','R'],'crop':['#217346','#174F31','C'],'pdf-forms':['#038387','#025E5F','F'],
+ 'ai-summarizer':['#E3008C','#A80068','AI'],'translate':['#0078D4','#005A9E','T'],
+ 'create-workflow':['#4D7C0F','#365A0A','W'],'remove-pages':['#A4262C','#7A1C20','R'],'extract-pages':['#D24726','#9C3418','Ex']
 };
-const officeIc = t => { const o = OFFICE[t.id]; if(!o) return null; const fs = o[1].length===1?26:o[1].length<=3?15:12; return `<span class="ic office" style="background:${o[0]};font-size:${fs}px">${o[1]}</span>`; };
+const officeIc = t => { const o = OFFICE[t.id]; if(!o) return null; const fs = o[2].length===1?26:o[2].length===2?18:o[2].length===3?15:12; return `<span class="ic office" style="background:linear-gradient(105deg,${o[0]} 0 60%,${o[1]} 60% 100%);font-size:${fs}px">${o[2]}</span>`; };
 const TOOLS = [
  {id:'merge',name:'Merge PDF',cat:'organize',color:'#218c45',icon:'merge',desc:'Combine PDFs in the order you want.',multi:true,run:async f=>{const out=await L.PL.PDFDocument.create();for(const file of f){const d=await L.loadPdfDoc(await L.readBuf(file));const ps=await out.copyPages(d,d.getPageIndices());ps.forEach(p=>out.addPage(p));}return{blob:new Blob([await out.save()],{type:'application/pdf'}),filename:'merged.pdf',msg:'Merged '+f.length+' PDFs.'};}},
  {id:'split',name:'Split PDF',cat:'organize',color:'#1ca69f',icon:'split',desc:'Split a PDF into one file per page.',run:async f=>{const d=await L.loadPdfDoc(await L.readBuf(f[0]));const files=[];for(let i=0;i<d.getPageCount();i++){const o=await L.PL.PDFDocument.create();const [p]=await o.copyPages(d,[i]);o.addPage(p);files.push({name:'page-'+(i+1)+'.pdf',bytes:await o.save()});}return L.zipDownload(files,'split-pages.zip');}},
