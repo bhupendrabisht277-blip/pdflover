@@ -1,0 +1,22 @@
+{
+  "name": "PDFMINT \u2013 Free Online PDF Tools",
+  "short_name": "PDFMINT",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#00a86b",
+  "background_color": "#d9f2e3",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
