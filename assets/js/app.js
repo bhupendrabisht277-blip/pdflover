@@ -283,7 +283,7 @@ function openTool(id){
       +'<label><input type="radio" name="rz-fmt" value="JPEG" checked> JPEG</label>'
       +'<label><input type="radio" name="rz-fmt" value="PNG"> PNG</label>'
       +'<label><input type="radio" name="rz-fmt" value="WEBP"> WEBP</label></div>'
-      +'<div class="rz-target"><b>Target Size * (compulsory)</b><br>'
+      +'<div class="rz-target" style="background:#fff7e6;border:2px solid #ffb300;border-radius:12px;padding:14px;margin:16px auto;max-width:640px"><b style="color:#b26a00">Target Size * (compulsory)</b><br>'
       +'<input type="number" id="rz-tkb" placeholder="KB me, jaise 50"> <b>KB</b> ya '
       +'<input type="number" id="rz-tmb" placeholder="MB me, jaise 2"> <b>MB</b></div>'
       +'<div class="rz-more" id="rz-more"></div>'
@@ -314,9 +314,10 @@ function openTool(id){
       ps.onchange=()=>{ const v=PRE[ps.value]; if(v){ po.querySelector('#rz-w').value=v[0]; po.querySelector('#rz-h').value=v[1]; wH.value=v[0]; hH.value=v[1]; } }; }
     const cb=document.querySelector('#convert-btn');
     cb.textContent='Resize Image'; cb.classList.add('rz-btn');
+    cb.style.cssText='background:#3f51b5;font-size:21px;padding:16px 52px;border-radius:6px';
   } else {
     const cb=document.querySelector('#convert-btn');
-    cb.textContent='Convert'; cb.classList.remove('rz-btn');
+    cb.textContent='Convert'; cb.classList.remove('rz-btn'); cb.style.cssText='';
   }
   if(current&&current.id==='unit-converter'){const UNITS={Length:['mm','cm','m','km','inch','foot','yard','mile'],Weight:['mg','g','kg','tonne','oz','lb'],Temperature:['Celsius','Fahrenheit','Kelvin'],Volume:['ml','l','m3','cup','pint','gallon','fl oz'],Speed:['m/s','km/h','mph','knot'],Area:['m2','km2','hectare','acre','sq ft','sq in'],Time:['ms','s','min','hour','day','week']};const cat=document.querySelector('[data-opt="category"]'),from=document.querySelector('[data-opt="from"]'),to=document.querySelector('[data-opt="to"]');if(cat&&from&&to){const fill=()=>{const u=UNITS[cat.value]||UNITS.Length;const mk=sel=>{const cur=sel.value;sel.innerHTML=u.map(x=>'<option '+(x===cur?'selected':'')+'>'+x+'</option>').join('');};mk(from);mk(to);};fill();cat.onchange=fill;}}
   if(current&&current.id==='color-converter'){const pv=document.createElement('div');pv.id='color-live-preview';pv.style.marginTop='10px';document.querySelector('#panel-options').appendChild(pv);const valEl=document.querySelector('[data-opt="value"]'),fmtEl=document.querySelector('[data-opt="format"]');const upd=()=>{const v=(valEl?valEl.value:'').trim();const f=fmtEl?fmtEl.value:'HEX';let rgb=null;try{if(f==='HEX'){rgb=L.hexToRgb(v);}else if(f==='RGB'){const p=v.split(',').map(s=>parseFloat(s.trim()));if(p.length===3&&p.every(n=>!isNaN(n)))rgb={r:p[0],g:p[1],b:p[2]};}else{const p=v.split(',').map(s=>parseFloat(s.replace('%','').trim()));if(p.length===3&&p.every(n=>!isNaN(n)))rgb=L.hslToRgb(p[0],p[1],p[2]);}}catch(e){rgb=null;}if(rgb){const hex=L.rgbToHex(rgb.r,rgb.g,rgb.b);pv.innerHTML='<div style="font-weight:800;margin-bottom:6px">Aapka colour — pehle kaisa dikhta hai:</div><div style="background:'+hex+';height:70px;border-radius:10px;border:1px solid #bbb"></div><div style="font-size:13px;margin-top:4px">'+L.esc(v)+' ('+L.esc(f)+')</div>';}else{pv.innerHTML='<div style="font-size:13px;color:#888">Sahi colour likho to yahan uska preview dikhega.</div>';}};if(valEl)valEl.addEventListener('input',upd);if(fmtEl)fmtEl.addEventListener('change',upd);upd();}
