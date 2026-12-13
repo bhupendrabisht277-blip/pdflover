@@ -155,3 +155,28 @@ a.card{position:relative}
 .crop-sel{position:absolute;border:3px solid #00a86b;background:rgba(0,168,107,.14);cursor:move;box-sizing:border-box;touch-action:none}
 .crop-handle{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;background:#00a86b;border:3px solid #fff;border-radius:50%;cursor:nwse-resize}
 .crop-actions{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+
+/* Upload box — badi dashed box, beech me button (sabhi tools) */
+.drop{border:3px dashed #8b93d8;border-radius:6px;background:#fff;padding:44px 20px;text-align:center;margin:16px auto;max-width:760px}
+.drop p{font-size:19px;color:#555;margin:8px 0}
+.drop p strong{font-weight:500;color:#666}
+#upload-btn{background:#00897b;font-size:21px;font-weight:800;padding:16px 44px;border-radius:6px;margin:10px 0}
+#upload-btn:hover{background:#00695c}
+/* Image Resizer — pi7-jaisa saaf layout, PDFMINT rang */
+.rz-wrap{max-width:760px;margin:0 auto;text-align:center}
+.rz-units{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;font-size:19px;margin:18px 0 6px}
+.rz-units label,.rz-output label{cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.rz-units input,.rz-output input{width:22px;height:22px;accent-color:#1565c0}
+.rz-aspect{font-size:18px;color:#444;margin:14px 0}
+.rz-aspect input{width:24px;height:24px;accent-color:#1565c0;vertical-align:-5px;margin-left:8px}
+.rz-dims{display:flex;justify-content:center;align-items:center;gap:14px;margin:16px 0;flex-wrap:wrap}
+.rz-dims input{width:200px;max-width:40vw;padding:14px;font-size:17px;border:1px solid #bbb;border-radius:6px;text-align:left}
+.rz-dims .x{font-size:22px;font-weight:800;color:#555}
+.rz-output{font-size:19px;display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin:16px 0}
+.rz-more{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.rz-more .row{margin:4px 0}
+.rz-target{background:#fff7e6;border:2px solid #ffb300;border-radius:12px;padding:14px;margin:16px auto;max-width:640px}
+.rz-target b{color:#b26a00}
+.rz-target input{width:130px;padding:11px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:4px}
+.rz-note{font-size:17px;margin:14px 0}
+#convert-btn.rz-btn{background:#3f51b5;font-size:21px;padding:16px 52px;border-radius:6px}
