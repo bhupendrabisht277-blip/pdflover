@@ -1,5 +1,4 @@
-# PDF Lover — ads.txt
-# Replace the lines below with your own AdSense / Adsterra entries once approved.
-# AdSense example (replace PUB-ID with your publisher ID):
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
-# Adsterra does not use ads.txt entries; paste its script in the marked ad slots in index.html.
+# PDFMINT ads.txt
+# No Google AdSense tag is installed on this site yet, so there is
+# no authorized-seller (pub) line here. When AdSense is added, the
+# matching publisher line will be added on the same day.
