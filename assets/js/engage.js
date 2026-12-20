@@ -54,7 +54,10 @@
         + 'padding:7px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25);'
         + 'pointer-events:none;font-family:inherit;line-height:1.2';
       pill.textContent = 'Visitors: …';
-      document.body.appendChild(pill);
+      /* Append to <html>, not <body>: body's pageIn animation creates a
+         containing block that would anchor position:fixed to the whole
+         document instead of the screen corner. */
+      document.documentElement.appendChild(pill);
       function renderVisitors(n){
         var txt;
         try{ txt = Number(n).toLocaleString('en-IN'); }catch(e){ txt = String(n); }
