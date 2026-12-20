@@ -49,19 +49,32 @@
       pill.id = 'pdfmint-visitor-count';
       pill.setAttribute('aria-label', 'Total visitors');
       pill.title = 'Total visitors';
-      pill.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9000;'
+      pill.style.cssText = 'position:absolute;left:12px;top:12px;z-index:9000;'
         + 'background:rgba(0,107,69,.94);color:#fff;font-size:13px;font-weight:700;'
         + 'padding:7px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25);'
         + 'pointer-events:none;font-family:inherit;line-height:1.2';
       pill.textContent = 'Visitors: …';
-      /* Append to <html>, not <body>: body's pageIn animation creates a
-         containing block that would anchor position:fixed to the whole
-         document instead of the screen corner. */
       document.documentElement.appendChild(pill);
+      /* Keep the pill in the bottom-left screen corner. position:fixed
+         alone proved unreliable on this page (it anchored to the end of
+         the document), so place it explicitly and follow scrolling. */
+      function placePill(){
+        try{
+          var y = (window.scrollY || window.pageYOffset || 0)
+            + window.innerHeight - pill.offsetHeight - 12;
+          pill.style.top = Math.max(12, y) + 'px';
+        }catch(e){}
+      }
+      placePill();
+      window.addEventListener('scroll', placePill, {passive: true});
+      window.addEventListener('resize', placePill);
+      setTimeout(placePill, 500);
+      setTimeout(placePill, 2000);
       function renderVisitors(n){
         var txt;
         try{ txt = Number(n).toLocaleString('en-IN'); }catch(e){ txt = String(n); }
         pill.textContent = '👥 Visitors: ' + txt;
+        placePill();
       }
       if(!db){ pill.style.display = 'none'; return; }
       var storageOk = false, isOwner = false, alreadyCounted = false;
