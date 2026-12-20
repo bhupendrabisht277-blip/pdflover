@@ -38,6 +38,70 @@
       }
     }catch(e){ db = null; }
 
+    /* ---------- Public visitor counter (corner pill) ----------
+       Real total from Firestore, never hardcoded. A browser is counted
+       once only (localStorage flag); the site owner's own browser is
+       never counted after he opens the site once with ?owner=1.
+       Bots/headless browsers are shown the total but not counted.
+       Only the running total is stored on the server — no personal data. */
+    (function(){
+      var pill = document.createElement('div');
+      pill.id = 'pdfmint-visitor-count';
+      pill.setAttribute('aria-label', 'Total visitors');
+      pill.title = 'Total visitors';
+      pill.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9000;'
+        + 'background:rgba(0,107,69,.94);color:#fff;font-size:13px;font-weight:700;'
+        + 'padding:7px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25);'
+        + 'pointer-events:none;font-family:inherit;line-height:1.2';
+      pill.textContent = 'Visitors: …';
+      document.body.appendChild(pill);
+      function renderVisitors(n){
+        var txt;
+        try{ txt = Number(n).toLocaleString('en-IN'); }catch(e){ txt = String(n); }
+        pill.textContent = '👥 Visitors: ' + txt;
+      }
+      if(!db){ pill.style.display = 'none'; return; }
+      var storageOk = false, isOwner = false, alreadyCounted = false;
+      try{
+        window.localStorage.setItem('pdfmint-storage-test', '1');
+        window.localStorage.removeItem('pdfmint-storage-test');
+        storageOk = true;
+        if(/[?&]owner=1(&|$)/.test(window.location.search || '')){
+          window.localStorage.setItem('pdfmint-owner', '1');
+          window.localStorage.setItem('pdfmint-visitor-counted', '1');
+        }
+        isOwner = window.localStorage.getItem('pdfmint-owner') === '1';
+        alreadyCounted = window.localStorage.getItem('pdfmint-visitor-counted') === '1';
+      }catch(e){ storageOk = false; }
+      var isBot = false;
+      try{
+        isBot = !!navigator.webdriver
+          || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent || '');
+      }catch(e){ isBot = false; }
+      var visitorRef = db.collection('likes').doc(encodeURIComponent('/__site_visitors__'));
+      function readVisitors(){
+        visitorRef.get().then(function(snap){
+          var d = snap.exists ? snap.data() : null;
+          renderVisitors((d && typeof d.count === 'number') ? d.count : 0);
+        }).catch(function(){ pill.style.display = 'none'; });
+      }
+      if(storageOk && !isOwner && !alreadyCounted && !isBot){
+        db.runTransaction(function(tx){
+          return tx.get(visitorRef).then(function(snap){
+            var cur = (snap.exists && typeof snap.data().count === 'number') ? snap.data().count : 0;
+            if(!snap.exists){ tx.set(visitorRef, {count: 1}); return 1; }
+            tx.update(visitorRef, {count: cur + 1});
+            return cur + 1;
+          });
+        }).then(function(newCount){
+          try{ window.localStorage.setItem('pdfmint-visitor-counted', '1'); }catch(e){}
+          renderVisitors(newCount);
+        }).catch(function(){ readVisitors(); });
+      } else {
+        readVisitors();
+      }
+    })();
+
     /* ---------- Section markup (static strings only — no user data) ---------- */
     var HEART = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
     var BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
