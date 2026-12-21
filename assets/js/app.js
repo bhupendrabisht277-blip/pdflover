@@ -323,6 +323,28 @@ function openTool(id){
   if(current&&current.id==='color-converter'){const pv=document.createElement('div');pv.id='color-live-preview';pv.style.marginTop='10px';document.querySelector('#panel-options').appendChild(pv);const valEl=document.querySelector('[data-opt="value"]'),fmtEl=document.querySelector('[data-opt="format"]');const upd=()=>{const v=(valEl?valEl.value:'').trim();const f=fmtEl?fmtEl.value:'HEX';let rgb=null;try{if(f==='HEX'){rgb=L.hexToRgb(v);}else if(f==='RGB'){const p=v.split(',').map(s=>parseFloat(s.trim()));if(p.length===3&&p.every(n=>!isNaN(n)))rgb={r:p[0],g:p[1],b:p[2]};}else{const p=v.split(',').map(s=>parseFloat(s.replace('%','').trim()));if(p.length===3&&p.every(n=>!isNaN(n)))rgb=L.hslToRgb(p[0],p[1],p[2]);}}catch(e){rgb=null;}if(rgb){const hex=L.rgbToHex(rgb.r,rgb.g,rgb.b);pv.innerHTML='<div style="font-weight:800;margin-bottom:6px">Aapka colour — pehle kaisa dikhta hai:</div><div style="background:'+hex+';height:70px;border-radius:10px;border:1px solid #bbb"></div><div style="font-size:13px;margin-top:4px">'+L.esc(v)+' ('+L.esc(f)+')</div>';}else{pv.innerHTML='<div style="font-size:13px;color:#888">Sahi colour likho to yahan uska preview dikhega.</div>';}};if(valEl)valEl.addEventListener('input',upd);if(fmtEl)fmtEl.addEventListener('change',upd);upd();}
   if(current&&current.id==='upscale-image'){const ms=document.querySelector('[data-opt="mode"]');if(ms){ms.addEventListener('change',()=>{if(ms.value==='AI (ESRGAN, beta)'){if(L.preloadAIUpscaler){try{L.preloadAIUpscaler();}catch(e){}} maybeAutoStartAI();}});}}
   restorePrefs();
+  /* Exam-form pages (SSC/IBPS photo-signature etc.) set
+     window.PDFMINT_PRESET before app.js loads. Apply it after
+     restorePrefs() so the exact width/height/target KB win over any
+     remembered options. Pages without a preset are untouched. */
+  if(current&&current.id==='image-resizer'&&window.PDFMINT_PRESET){
+    const P=window.PDFMINT_PRESET;
+    const setField=(id,val)=>{ const el=document.querySelector(id); if(el&&val!=null) el.value=val; };
+    const setOpt=(key,val)=>{ const el=document.querySelector('[data-opt="'+key+'"]'); if(el&&val!=null) el.value=val; };
+    setField('#rz-w',P.width); setField('#rz-h',P.height);
+    setField('#rz-tkb',P.targetkb); setField('#rz-tmb','');
+    setOpt('width',P.width); setOpt('height',P.height);
+    setOpt('targetkb',P.targetkb); setOpt('targetmb','');
+    setOpt('unit','Pixel'); setOpt('mode','Pixels');
+    setOpt('preset','Custom'); setOpt('format','JPEG');
+    setOpt('aspect','No');
+    const asp=document.querySelector('#rz-aspect'); if(asp) asp.checked=false;
+    document.querySelectorAll('[name="rz-unit"]').forEach(r=>{ r.checked=(r.value==='Pixel'); });
+    document.querySelectorAll('[name="rz-fmt"]').forEach(r=>{ r.checked=(r.value==='JPEG'); });
+    const wEl=document.querySelector('#rz-w'), hEl=document.querySelector('#rz-h');
+    if(wEl) wEl.placeholder='Width (px)';
+    if(hEl) hEl.placeholder='Height (px)';
+  }
   const fi = $('#file-input');
   fi.accept = current.accept || (current.id.includes('pdf')||current.cat==='convert'||current.cat==='organize'||current.cat==='edit'||current.cat==='optimize'||current.cat==='intelligence'||current.cat==='workflows' ? '' : '');
   fi.multiple = !!current.multi;
