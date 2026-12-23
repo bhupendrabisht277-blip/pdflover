@@ -180,3 +180,12 @@ a.card{position:relative}
 .rz-target input{width:130px;padding:11px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:4px}
 .rz-note{font-size:17px;margin:14px 0}
 #convert-btn.rz-btn{background:#3f51b5;font-size:21px;padding:16px 52px;border-radius:6px}
+
+/* Daily look polish 2026-12-23: logo contrast, focus ring, press feedback, selection */
+::selection{background:#00a86b;color:#fff}
+.logo b,.logo span{background-image:linear-gradient(100deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.18) 50%,rgba(255,255,255,0) 58%),linear-gradient(90deg,#002b1c,#003d27)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
+.card:active,.section-card:active,.pill:active{transform:translateY(0) scale(.98)}
+.pill{min-height:44px}
+.card,.section-card{height:100%}
+@media(max-width:760px){.hero{padding:28px 16px 24px}.card{padding:16px 10px 14px}.card h3{font-size:14px}}
